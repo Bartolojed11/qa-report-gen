@@ -1,0 +1,289 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>QA Bug Report Generator</title>
+    <link rel="stylesheet" href="style.css" />
+  </head>
+  <body>
+    <div class="container">
+      <header>
+        <div class="badge">QA Tooling</div>
+        <h1>Bug Report <span>Generator</span></h1>
+        <p class="subtitle">
+          Paste your rough notes — get an editable, structured bug report ready
+          for Google Sheets, Jira, or Notion.
+        </p>
+      </header>
+
+      <!-- AI Provider -->
+      <div class="card">
+        <div class="card-title">AI Provider</div>
+        <div class="ai-toggle">
+          <div class="ai-btn active" onclick="setProvider('ollama')">
+            Ollama (Local / Free)
+          </div>
+          <div class="ai-btn" onclick="setProvider('anthropic')">
+            Anthropic (Claude)
+          </div>
+        </div>
+        <div class="api-key-row" style="display: none" id="apiKeyRow">
+          <label>Anthropic API Key</label>
+          <input type="password" id="apiKey" placeholder="sk-ant-..." />
+        </div>
+        <div id="ollamaNote" class="tip">
+          <strong>Ollama setup:</strong> Run
+          <code>ollama pull phi3.5</code> then
+          <code>ollama create qa-bug-reporter -f Modelfile</code>. Make sure
+          Ollama is running on port 11434.
+        </div>
+      </div>
+
+      <!-- Context -->
+      <div class="card">
+        <div class="card-title">
+          Context
+          <span style="color: var(--muted); font-weight: 400"
+            >(optional — improves AI output)</span
+          >
+        </div>
+        <div class="grid-2" style="margin-bottom: 12px">
+          <div>
+            <label>Site / App Name</label>
+            <input
+              type="text"
+              id="siteName"
+              placeholder="e.g. Shopee, AcademyBugs"
+            />
+          </div>
+          <div>
+            <label>Tester Name</label>
+            <input type="text" id="testerName" placeholder="Your name" />
+          </div>
+        </div>
+      </div>
+
+      <!-- Bug Input -->
+      <div class="card">
+        <div class="card-title">Rough Bug Notes</div>
+        <textarea
+          class="large"
+          id="roughNotes"
+          placeholder="Paste your shorthand here. Examples:&#10;&#10;go to login → add to cart → cart count shows 0 instead of 1&#10;&#10;or&#10;&#10;clicked sort by price → items didn't reorder&#10;&#10;or&#10;&#10;pagination shows 24 results but only 20 cards visible on page 2"
+        ></textarea>
+        <div class="tip">
+          <strong>Tip:</strong> Just describe what you did and what went wrong.
+          The AI fills in the rest.
+        </div>
+        <button class="generate-btn" id="generateBtn" onclick="generate()">
+          Generate Bug Report
+        </button>
+        <div class="status" id="status">
+          <div class="spinner"></div>
+          <span id="statusText">Generating bug report...</span>
+        </div>
+      </div>
+
+      <!-- OUTPUT — Editable Fields -->
+      <div class="output-section" id="outputSection">
+        <div class="output-header">
+          <div class="output-title">
+            <div class="dot"></div>
+            Bug Report
+            <span class="output-hint">— all fields are editable</span>
+          </div>
+          <span
+            id="outputBugId"
+            style="
+              font-family: var(--font-mono);
+              font-size: 12px;
+              color: var(--muted);
+            "
+            >BUG-001</span
+          >
+        </div>
+
+        <div class="output-body">
+          <!-- Row: Feature Area -->
+          <div class="field-row">
+            <div class="field-label">Feature Area</div>
+            <div class="field-value">
+              <input
+                type="text"
+                id="out_featureArea"
+                placeholder="e.g. Pagination, Login, Cart"
+                style="width: 100%"
+              />
+            </div>
+          </div>
+
+          <!-- Row: Bug ID -->
+          <div class="field-row">
+            <div class="field-label">Bug ID</div>
+            <div class="field-value">
+              <input type="text" id="out_bugId" style="width: 100%" />
+            </div>
+          </div>
+
+          <!-- Row: Bug Title -->
+          <div class="field-row">
+            <div class="field-label">Bug Title</div>
+            <div class="field-value">
+              <input type="text" id="out_title" style="width: 100%" />
+            </div>
+          </div>
+
+          <!-- Row: Expected Behavior -->
+          <div class="field-row">
+            <div class="field-label">Expected Behavior</div>
+            <div
+              class="field-value"
+              style="align-items: flex-start; padding-top: 12px"
+            >
+              <textarea id="out_expected" style="width: 100%"></textarea>
+            </div>
+          </div>
+
+          <!-- Row: Actual Behavior -->
+          <div class="field-row">
+            <div class="field-label">Actual Behavior</div>
+            <div
+              class="field-value"
+              style="align-items: flex-start; padding-top: 12px"
+            >
+              <textarea id="out_actual" style="width: 100%"></textarea>
+            </div>
+          </div>
+
+          <!-- Row: Device -->
+          <div class="field-row">
+            <div class="field-label">Device</div>
+            <div class="field-value">
+              <select id="out_device" style="width: 100%; max-width: 260px">
+                <option value="">— select —</option>
+                <option value="Mobile">Mobile</option>
+                <option value="Desktop">Desktop</option>
+                <option value="Both Mobile and Desktop">
+                  Both Mobile and Desktop
+                </option>
+              </select>
+            </div>
+          </div>
+
+          <!-- Row: How to Replicate -->
+          <div class="field-row">
+            <div class="field-label">How to Replicate</div>
+            <div
+              class="field-value"
+              style="align-items: flex-start; padding-top: 12px"
+            >
+              <textarea
+                id="out_steps"
+                class="steps"
+                style="width: 100%"
+              ></textarea>
+            </div>
+          </div>
+
+          <!-- Row: Severity -->
+          <div class="field-row">
+            <div class="field-label">Severity</div>
+            <div class="field-value">
+              <select
+                id="out_severity"
+                style="width: 100%; max-width: 180px"
+                onchange="updateSeverityColor(this)"
+              >
+                <option value="">— select —</option>
+                <option value="High">High</option>
+                <option value="Medium">Medium</option>
+                <option value="Low">Low</option>
+              </select>
+            </div>
+          </div>
+
+          <!-- Row: Priority -->
+          <div class="field-row">
+            <div class="field-label">Priority</div>
+            <div class="field-value">
+              <select
+                id="out_priority"
+                style="width: 100%; max-width: 180px"
+                onchange="updatePriorityColor(this)"
+              >
+                <option value="">— select —</option>
+                <option value="High">High</option>
+                <option value="Medium">Medium</option>
+                <option value="Low">Low</option>
+              </select>
+            </div>
+          </div>
+
+          <!-- Row: Status -->
+          <div class="field-row">
+            <div class="field-label">Status</div>
+            <div class="field-value">
+              <select id="out_status" style="width: 100%; max-width: 180px">
+                <option value="Todo">Todo</option>
+                <option value="In-progress">In-progress</option>
+                <option value="Resolved">Resolved</option>
+              </select>
+            </div>
+          </div>
+
+          <!-- Row: Date Tested -->
+          <div class="field-row">
+            <div class="field-label">Date Tested</div>
+            <div class="field-value">
+              <input
+                type="date"
+                id="out_date"
+                style="width: 100%; max-width: 200px"
+              />
+            </div>
+          </div>
+
+          <!-- Action Buttons -->
+          <div class="action-row">
+            <button class="btn-sheet" onclick="sendToSheet()">
+              <svg
+                width="16"
+                height="16"
+                viewBox="0 0 24 24"
+                fill="none"
+                stroke="currentColor"
+                stroke-width="2"
+              >
+                <path
+                  d="M14 2H6a2 2 0 00-2 2v16a2 2 0 002 2h12a2 2 0 002-2V8z"
+                />
+                <polyline points="14,2 14,8 20,8" />
+                <line x1="16" y1="13" x2="8" y2="13" />
+                <line x1="16" y1="17" x2="8" y2="17" />
+                <polyline points="10,9 9,9 8,9" />
+              </svg>
+              Send to Google Sheet
+            </button>
+            <button class="btn-copy" id="copyBtn" onclick="copyReport()">
+              Copy
+            </button>
+          </div>
+        </div>
+      </div>
+
+      <!-- History -->
+      <div class="card">
+        <div class="card-title">Session History</div>
+        <div class="divider"></div>
+        <div class="history-list" id="historyList">
+          <div class="empty-history">
+            No reports generated yet this session.
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <script src="script.js"></script>
+  </body>
+</html>

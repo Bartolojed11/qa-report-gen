@@ -1,0 +1,11 @@
+{
+  "name": "qa-bug-reporter",
+  "version": "1.0.0",
+  "description": "AI-powered bug report generator for QA engineers. Supports Anthropic Claude and Ollama (local/free).",
+  "scripts": {
+    "start": "npx serve . -p 3000"
+  },
+  "keywords": ["qa", "bug-report", "testing", "ollama", "ai"],
+  "author": "",
+  "license": "MIT"
+}
